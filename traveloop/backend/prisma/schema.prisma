@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  trips     Trip[]
+}
+
+model Trip {
+  id          String   @id @default(uuid())
+  title       String
+  description String?
+  startDate   DateTime
+  endDate     DateTime
+  totalBudget Float    @default(50000)
+  coverImage  String?
+  visibility  String   @default("PRIVATE") 
+  status      String   @default("PLANNED") // PLANNED, ONGOING, COMPLETED
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  itineraries Itinerary[]
+  budgets     Budget[]
+  packings    PackingItem[]
+  notes       Note[]
+}
+
+model Itinerary {
+  id        String   @id @default(uuid())
+  tripId    String
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  dayIndex  Int
+  date      DateTime
+  city      String?
+  
+  activities Activity[]
+}
+
+model Activity {
+  id          String   @id @default(uuid())
+  itineraryId String
+  itinerary   Itinerary @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  title       String
+  type        String   // flight, hotel, food, sightseeing
+  startTime   DateTime?
+  endTime     DateTime?
+  cost        Float    @default(0)
+  location    String?
+  notes       String?
+  image       String?
+}
+
+model Budget {
+  id       String @id @default(uuid())
+  tripId   String
+  trip     Trip   @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  category String
+  amount   Float
+  currency String @default("USD")
+}
+
+model PackingItem {
+  id        String  @id @default(uuid())
+  tripId    String
+  trip      Trip    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  category  String
+  name      String
+  isPacked  Boolean @default(false)
+}
+
+model Note {
+  id        String   @id @default(uuid())
+  tripId    String
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  title     String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+}
